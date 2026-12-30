@@ -714,7 +714,7 @@ void RoundVideoRecorder::Private::deinitEncoding() {
 void RoundVideoRecorder::Private::push(
 		int64 mcstimestamp,
 		const QImage &frame) {
-	if (!_format || _finished) {
+	if (!_format || _finished || frame.isNull()) {
 		return;
 	} else if (!_firstAudioChunkFinished) {
 		// Skip frames while we didn't start receiving audio.
@@ -1192,13 +1192,17 @@ void RoundVideoRecorder::progressTo(float64 progress) {
 void RoundVideoRecorder::preparePlaceholder(const QImage &placeholder) {
 	const auto ratio = style::DevicePixelRatio();
 	const auto full = QSize(_side, _side) * ratio;
-	_framePlaceholder = Images::Circle(
-		(placeholder.isNull()
-			? QImage(u":/gui/art/round_placeholder.jpg"_q)
-			: placeholder).scaled(
-				full,
-				Qt::KeepAspectRatio,
-				Qt::SmoothTransformation));
+	auto image = (placeholder.isNull()
+		? QImage(u":/gui/art/round_placeholder.jpg"_q)
+		: placeholder).scaled(
+			full,
+			Qt::KeepAspectRatio,
+			Qt::SmoothTransformation);
+	if (image.isNull()) {
+		image = QImage(full, QImage::Format_ARGB32_Premultiplied);
+		image.fill(Qt::black);
+	}
+	_framePlaceholder = Images::Circle(std::move(image));
 	_framePlaceholder.setDevicePixelRatio(ratio);
 }
 
@@ -1243,6 +1247,9 @@ void RoundVideoRecorder::prepareFrame(bool blurred) {
 			QSize(_side, _side) * ratio,
 			Qt::KeepAspectRatio,
 			Qt::SmoothTransformation).mirrored(true, false);
+		if (scaled.isNull()) {
+			return;
+		}
 		_framePrepared = Images::Circle(std::move(scaled));
 		_framePrepared.setDevicePixelRatio(ratio);
 	}
