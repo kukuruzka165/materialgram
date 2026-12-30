@@ -1199,7 +1199,9 @@ void RoundVideoRecorder::preparePlaceholder(const QImage &placeholder) {
 			Qt::KeepAspectRatio,
 			Qt::SmoothTransformation);
 	if (image.isNull()) {
-		image = QImage(full, QImage::Format_ARGB32_Premultiplied);
+		image = QImage(
+			full.isEmpty() ? QSize(1, 1) : full,
+			QImage::Format_ARGB32_Premultiplied);
 		image.fill(Qt::black);
 	}
 	_framePlaceholder = Images::Circle(std::move(image));
